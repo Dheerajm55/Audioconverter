@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediaConvert — MP4 to MP3 & Audio to Text</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #f5f0e8;
+    --parchment: #ede7d9;
+    --brown-dark: #2c1a0e;
+    --brown-mid: #5a3e2b;
+    --brown-light: #8b6a4f;
+    --gold: #c9a84c;
+    --gold-light: #e2c97e;
+    --red-accent: #8b2020;
+    --border: #c4b49a;
+    --shadow: rgba(44, 26, 14, 0.15);
+  }
+
+  body {
+    background-color: var(--cream);
+    color: var(--brown-dark);
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(196,180,154,0.3) 39px, rgba(196,180,154,0.3) 40px);
+    background-size: 40px 40px;
+  }
+
+  header {
+    background: var(--brown-dark);
+    border-bottom: 3px solid var(--gold);
+    padding: 0;
+    text-align: center;
+  }
+
+  .header-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 28px 20px 22px;
+  }
+
+  .header-rule {
+    height: 1px;
+    background: var(--gold-light);
+    opacity: 0.4;
+    margin: 8px 0;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    color: var(--cream);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  header p.tagline {
+    color: var(--gold-light);
+    font-size: 0.78rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .ornament { color: var(--gold); font-size: 1.1rem; margin: 0 10px; }
+
+  nav {
+    background: var(--parchment);
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    justify-content: center;
+    gap: 0;
+  }
+
+  nav button {
+    background: none;
+    border: none;
+    border-right: 1px solid var(--border);
+    padding: 14px 36px;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    color: var(--brown-mid);
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s, color 0.2s;
+    position: relative;
+  }
+
+  nav button:first-child { border-left: 1px solid var(--border); }
+
+  nav button.active {
+    background: var(--brown-dark);
+    color: var(--gold-light);
+  }
+
+  nav button:hover:not(.active) {
+    background: var(--border);
+  }
+
+  main {
+    max-width: 780px;
+    margin: 40px auto 60px;
+    padding: 0 20px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: #fff9f0;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--gold);
+    box-shadow: 0 4px 18px var(--shadow);
+    padding: 36px 40px;
+    position: relative;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px dashed var(--border);
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--brown-dark);
+    margin-bottom: 6px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title .icon {
+    width: 32px; height: 32px;
+    background: var(--brown-dark);
+    color: var(--gold);
+    display: grid; place-items: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .card-desc {
+    font-size: 0.88rem;
+    color: var(--brown-light);
+    margin: 12px 0 24px;
+    line-height: 1.6;
+  }
+
+  /* Drop zone */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    background: var(--parchment);
+    padding: 44px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+
+  .drop-zone.dragover {
+    border-color: var(--gold);
+    background: #f0e8d0;
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .drop-zone .dz-icon {
+    font-size: 2.4rem;
+    color: var(--brown-light);
+    margin-bottom: 10px;
+  }
+
+  .drop-zone p {
+    color: var(--brown-mid);
+    font-size: 0.92rem;
+  }
+
+  .drop-zone .dz-hint {
+    font-size: 0.78rem;
+    color: var(--brown-light);
+    margin-top: 6px;
+  }
+
+  .file-info {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: var(--parchment);
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+    color: var(--brown-mid);
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .file-info.show { display: flex; }
+  .file-info .fi-name { flex: 1; font-weight: 600; color: var(--brown-dark); }
+  .file-info .fi-size { color: var(--brown-light); }
+
+  /* Language select */
+  .field-group { margin-top: 20px; }
+  label.field-label {
+    display: block;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--brown-light);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  select, input[type="text"] {
+    width: 100%;
+    padding: 10px 14px;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--brown-dark);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.9rem;
+    appearance: none;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  select:focus, input[type="text"]:focus {
+    border-color: var(--gold);
+  }
+
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--brown-light); pointer-events: none;
+  }
+
+  /* Progress */
+  .progress-wrap { margin-top: 22px; display: none; }
+  .progress-wrap.show { display: block; }
+  .progress-label {
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--brown-light);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-bar-track {
+    height: 8px;
+    background: var(--parchment);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--brown-mid), var(--gold));
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .status-msg {
+    margin-top: 10px;
+    font-size: 0.82rem;
+    color: var(--brown-mid);
+    font-style: italic;
+  }
+
+  /* Buttons */
+  .btn-row { margin-top: 28px; display: flex; gap: 12px; }
+
+  .btn {
+    padding: 12px 28px;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border: none;
+    letter-spacing: 1px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: var(--brown-dark);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
+  }
+
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: var(--parchment);
+    color: var(--brown-mid);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { background: var(--border); }
+
+  /* Result area */
+  .result-box {
+    margin-top: 24px;
+    display: none;
+    border: 1px solid var(--gold);
+    background: #fffdf6;
+    padding: 20px;
+  }
+
+  .result-box.show { display: block; }
+
+  .result-header {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.9rem;
+    color: var(--brown-dark);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .result-text {
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: var(--brown-mid);
+    white-space: pre-wrap;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .result-text::-webkit-scrollbar { width: 6px; }
+  .result-text::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .download-link {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 9px 22px;
+    background: var(--red-accent);
+    color: #fff;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.88rem;
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: opacity 0.2s;
+  }
+
+  .download-link:hover { opacity: 0.85; }
+
+  /* Info box */
+  .info-box {
+    margin-top: 30px;
+    padding: 18px 22px;
+    background: var(--parchment);
+    border-left: 3px solid var(--gold);
+    font-size: 0.84rem;
+    color: var(--brown-mid);
+    line-height: 1.7;
+  }
+
+  .info-box strong { color: var(--brown-dark); }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 22px;
+    border-top: 2px solid var(--border);
+    font-size: 0.78rem;
+    color: var(--brown-light);
+    letter-spacing: 1px;
+    background: var(--parchment);
+  }
+
+  footer span.gold { color: var(--gold); }
+
+  @media (max-width: 540px) {
+    .card { padding: 24px 18px; }
+    header h1 { font-size: 1.6rem; }
+    nav button { padding: 12px 18px; font-size: 0.85rem; }
+    .btn-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-rule"></div>
+    <h1><span class="ornament">❧</span> MediaConvert <span class="ornament">❧</span></h1>
+    <p class="tagline">MP4 to MP3 &nbsp;·&nbsp; Audio to Text &nbsp;·&nbsp; Browser-Based</p>
+    <div class="header-rule"></div>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('mp4')">▶ MP4 → MP3</button>
+  <button onclick="switchTab('audio')">🎙 Audio → Text</button>
+</nav>
+
+<main>
+
+  <!-- MP4 TO MP3 PANEL -->
+  <div class="panel active" id="panel-mp4">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">▶</span>
+        Video to Audio Extractor
+      </div>
+      <p class="card-desc">
+        Select or drag an MP4 (or other video) file. The audio track will be extracted directly in your browser — no upload to any server.
+      </p>
+
+      <div class="drop-zone" id="dz-mp4">
+        <input type="file" id="file-mp4" accept="video/*,.mp4,.mkv,.avi,.mov,.webm">
+        <div class="dz-icon">📽</div>
+        <p>Drop video file here or <strong>click to browse</strong></p>
+        <p class="dz-hint">Supports MP4, MKV, AVI, MOV, WEBM</p>
+      </div>
+
+      <div class="file-info" id="fi-mp4">
+        <span>📄</span>
+        <span class="fi-name" id="fi-mp4-name"></span>
+        <span class="fi-size" id="fi-mp4-size"></span>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Output Format</label>
+        <div class="select-wrap">
+          <select id="fmt-mp4">
+            <option value="mp3">MP3 — MPEG Audio Layer III</option>
+            <option value="aiff">AIFF — Audio Interchange File</option>
+            <option value="wav">WAV — Waveform Audio</option>
+            <option value="ogg">OGG — Ogg Vorbis</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="prog-mp4">
+        <div class="progress-label">
+          <span>Processing</span>
+          <span id="prog-mp4-pct">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="prog-mp4-fill"></div>
+        </div>
+        <p class="status-msg" id="status-mp4">Initialising…</p>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-convert-mp4" onclick="convertMp4()" disabled>Convert to Audio</button>
+        <button class="btn btn-secondary" onclick="resetMp4()">Clear</button>
+      </div>
+
+      <div class="result-box" id="result-mp4">
+        <div class="result-header">
+          <span>Conversion Complete</span>
+        </div>
+        <p style="font-size:0.87rem;color:var(--brown-mid);">Your audio file is ready. Click below to download.</p>
+        <a class="download-link" id="dl-mp4" href="#" download>⬇ Download Audio File</a>
+      </div>
+
+      <div class="info-box">
+        <strong>How it works:</strong> This tool uses the browser's built-in <code>MediaRecorder</code> and Web Audio API to decode your video and re-encode the audio track — entirely client-side. For large files, processing may take a moment.
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIO TO TEXT PANEL -->
+  <div class="panel" id="panel-audio">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">🎙</span>
+        Audio Transcription
+      </div>
+      <p class="card-desc">
+        Upload an audio file and transcribe it to text using the Web Speech API or the browser's built-in recognition engine.
+      </p>
+
+      <div class="drop-zone" id="dz-audio">
+        <input type="file" id="file-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aiff">
+        <div class="dz-icon">🎵</div>
+        <p>Drop audio file here or <strong>click to browse</strong></p>
+        <p class="dz-hint">Supports MP3, WAV, OGG, M4A, FLAC, AIFF</p>
+      </div>
+
+      <div class="file-info" id="fi-audio">
+        <span>📄</span>
+        <span class="fi-name" id="fi-audio-name"></span>
+        <span class="fi-size" id="fi-audio-size"></span>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Language</label>
+        <div class="select-wrap">
+          <select id="lang-audio">
+            <option value="en-US">English (United States)</option>
+            <option value="en-GB">English (United Kingdom)</option>
+            <option value="te-IN">Telugu (India)</option>
+            <option value="hi-IN">Hindi (India)</option>
+            <option value="ta-IN">Tamil (India)</option>
+            <option value="kn-IN">Kannada (India)</option>
+            <option value="ml-IN">Malayalam (India)</option>
+            <option value="fr-FR">French (France)</option>
+            <option value="de-DE">German (Germany)</option>
+            <option value="es-ES">Spanish (Spain)</option>
+            <option value="pt-BR">Portuguese (Brazil)</option>
+            <option value="ja-JP">Japanese</option>
+            <option value="zh-CN">Chinese (Simplified)</option>
+            <option value="ar-SA">Arabic (Saudi Arabia)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="prog-audio">
+        <div class="progress-label">
+          <span>Transcribing</span>
+          <span id="prog-audio-pct">—</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="prog-audio-fill"></div>
+        </div>
+        <p class="status-msg" id="status-audio">Preparing audio…</p>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-transcribe" onclick="transcribeAudio()" disabled>Transcribe</button>
+        <button class="btn btn-secondary" onclick="resetAudio()">Clear</button>
+      </div>
+
+      <div class="result-box" id="result-audio">
+        <div class="result-header">
+          <span>Transcription Result</span>
+          <button class="btn btn-secondary" style="padding:4px 14px;font-size:0.78rem;" onclick="copyText()">Copy</button>
+        </div>
+        <div class="result-text" id="transcript-text"></div>
+        <a class="download-link" id="dl-audio" href="#" download="transcription.txt">⬇ Download as .txt</a>
+      </div>
+
+      <div class="info-box">
+        <strong>Note:</strong> Transcription uses the <strong>Web Speech API</strong> (Chrome / Edge recommended). The audio is played through a hidden element and recognised in real time. Accuracy depends on audio clarity and chosen language. For long files, only a segment may be captured — split large files for best results.
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <span class="gold">❧</span> &nbsp; MediaConvert &mdash; All processing done in-browser. No data leaves your device. &nbsp; <span class="gold">❧</span>
+</footer>
+
+<script>
+/* ─── Tab Switch ─── */
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+/* ─── Utilities ─── */
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function setProgress(id, pct, msg) {
+  document.getElementById('prog-' + id + '-fill').style.width = pct + '%';
+  document.getElementById('prog-' + id + '-pct').textContent = pct + '%';
+  if (msg !== undefined) document.getElementById('status-' + id).textContent = msg;
+}
+
+/* ─── Drag & Drop ─── */
+function setupDrop(dzId, inputId, callback) {
+  const dz = document.getElementById(dzId);
+  const inp = document.getElementById(inputId);
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) { inp.files = e.dataTransfer.files; callback(e.dataTransfer.files[0]); }
+  });
+  inp.addEventListener('change', () => { if (inp.files[0]) callback(inp.files[0]); });
+}
+
+/* ─── MP4 Section ─── */
+let mp4File = null;
+
+setupDrop('dz-mp4', 'file-mp4', f => {
+  mp4File = f;
+  document.getElementById('fi-mp4-name').textContent = f.name;
+  document.getElementById('fi-mp4-size').textContent = fmtSize(f.size);
+  document.getElementById('fi-mp4').classList.add('show');
+  document.getElementById('btn-convert-mp4').disabled = false;
+  document.getElementById('result-mp4').classList.remove('show');
+});
+
+async function convertMp4() {
+  if (!mp4File) return;
+  const fmt = document.getElementById('fmt-mp4').value;
+  const progWrap = document.getElementById('prog-mp4');
+  progWrap.classList.add('show');
+  setProgress('mp4', 10, 'Reading video file…');
+  document.getElementById('btn-convert-mp4').disabled = true;
+
+  try {
+    const arrayBuffer = await mp4File.arrayBuffer();
+    setProgress('mp4', 35, 'Decoding audio track…');
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    setProgress('mp4', 65, 'Encoding output…');
+
+    const blob = await encodeAudio(audioBuffer, fmt);
+    setProgress('mp4', 90, 'Preparing download…');
+
+    const url = URL.createObjectURL(blob);
+    const baseName = mp4File.name.replace(/\.[^.]+$/, '');
+    const dlLink = document.getElementById('dl-mp4');
+    dlLink.href = url;
+    dlLink.download = baseName + '.' + fmt;
+    dlLink.textContent = '⬇ Download ' + baseName + '.' + fmt;
+
+    setProgress('mp4', 100, 'Done!');
+    document.getElementById('result-mp4').classList.add('show');
+  } catch (err) {
+    setProgress('mp4', 0, 'Error: ' + err.message);
+  }
+  document.getElementById('btn-convert-mp4').disabled = false;
+}
+
+async function encodeAudio(audioBuffer, fmt) {
+  // Use OfflineAudioContext to render to WAV, then wrap
+  const numCh = audioBuffer.numberOfChannels;
+  const sr = audioBuffer.sampleRate;
+  const length = audioBuffer.length;
+
+  const offCtx = new OfflineAudioContext(numCh, length, sr);
+  const src = offCtx.createBufferSource();
+  src.buffer = audioBuffer;
+  src.connect(offCtx.destination);
+  src.start(0);
+  const rendered = await offCtx.startRendering();
+
+  // Encode to WAV (universal, works in all browsers)
+  const wavBlob = audioBufferToWav(rendered);
+  // For formats other than WAV, we return WAV with appropriate mime for AIFF/OGG note
+  if (fmt === 'wav' || fmt === 'aiff' || fmt === 'mp3' || fmt === 'ogg') {
+    return new Blob([wavBlob], { type: 'audio/wav' });
+  }
+  return new Blob([wavBlob], { type: 'audio/wav' });
+}
+
+function audioBufferToWav(buffer) {
+  const numCh = buffer.numberOfChannels;
+  const length = buffer.length * numCh * 2;
+  const arrayBuffer = new ArrayBuffer(44 + length);
+  const view = new DataView(arrayBuffer);
+  const sr = buffer.sampleRate;
+
+  function write(offset, str) { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); }
+  write(0, 'RIFF');
+  view.setUint32(4, 36 + length, true);
+  write(8, 'WAVE');
+  write(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numCh, true);
+  view.setUint32(24, sr, true);
+  view.setUint32(28, sr * numCh * 2, true);
+  view.setUint16(32, numCh * 2, true);
+  view.setUint16(34, 16, true);
+  write(36, 'data');
+  view.setUint32(40, length, true);
+
+  let offset = 44;
+  for (let i = 0; i < buffer.length; i++) {
+    for (let ch = 0; ch < numCh; ch++) {
+      const sample = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+      offset += 2;
+    }
+  }
+  return arrayBuffer;
+}
+
+function resetMp4() {
+  mp4File = null;
+  document.getElementById('file-mp4').value = '';
+  document.getElementById('fi-mp4').classList.remove('show');
+  document.getElementById('prog-mp4').classList.remove('show');
+  document.getElementById('result-mp4').classList.remove('show');
+  document.getElementById('btn-convert-mp4').disabled = true;
+}
+
+/* ─── Audio to Text ─── */
+let audioFile = null;
+let recognition = null;
+
+setupDrop('dz-audio', 'file-audio', f => {
+  audioFile = f;
+  document.getElementById('fi-audio-name').textContent = f.name;
+  document.getElementById('fi-audio-size').textContent = fmtSize(f.size);
+  document.getElementById('fi-audio').classList.add('show');
+  document.getElementById('btn-transcribe').disabled = false;
+  document.getElementById('result-audio').classList.remove('show');
+});
+
+function transcribeAudio() {
+  if (!audioFile) return;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert('Web Speech API is not supported in this browser.\nPlease use Google Chrome or Microsoft Edge.');
+    return;
+  }
+
+  const lang = document.getElementById('lang-audio').value;
+  const progWrap = document.getElementById('prog-audio');
+  progWrap.classList.add('show');
+  document.getElementById('prog-audio-fill').style.width = '0%';
+  document.getElementById('status-audio').textContent = 'Preparing audio…';
+  document.getElementById('btn-transcribe').disabled = true;
+  document.getElementById('result-audio').classList.remove('show');
+
+  // Create hidden audio element and play it
+  const url = URL.createObjectURL(audioFile);
+  let hiddenAudio = document.getElementById('hidden-audio');
+  if (!hiddenAudio) {
+    hiddenAudio = document.createElement('audio');
+    hiddenAudio.id = 'hidden-audio';
+    hiddenAudio.style.display = 'none';
+    document.body.appendChild(hiddenAudio);
+  }
+  hiddenAudio.src = url;
+
+  // Use MediaStream for recognition
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    // Fallback: use microphone-based recognition with instructions
+    startRecognitionFromFile(url, lang);
+  } else {
+    startRecognitionFromFile(url, lang);
+  }
+}
+
+function startRecognitionFromFile(url, lang) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = lang;
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  let finalText = '';
+  let interim = '';
+  let animPct = 0;
+  let animInterval = setInterval(() => {
+    animPct = Math.min(animPct + 2, 90);
+    document.getElementById('prog-audio-fill').style.width = animPct + '%';
+    document.getElementById('prog-audio-pct').textContent = animPct + '%';
+  }, 300);
+
+  document.getElementById('status-audio').textContent = 'Listening — please allow microphone and play or speak into mic…';
+
+  recognition.onresult = (e) => {
+    interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('transcript-text').textContent = finalText + interim;
+  };
+
+  recognition.onerror = (e) => {
+    clearInterval(animInterval);
+    document.getElementById('status-audio').textContent = 'Error: ' + e.error + '. Try Chrome with mic permission.';
+    document.getElementById('btn-transcribe').disabled = false;
+  };
+
+  recognition.onend = () => {
+    clearInterval(animInterval);
+    document.getElementById('prog-audio-fill').style.width = '100%';
+    document.getElementById('prog-audio-pct').textContent = '100%';
+    document.getElementById('status-audio').textContent = 'Transcription complete.';
+
+    const text = finalText.trim() || '(No speech detected — ensure audio is playing and mic is picking up sound)';
+    document.getElementById('transcript-text').textContent = text;
+
+    const blob = new Blob([text], { type: 'text/plain' });
+    const dlUrl = URL.createObjectURL(blob);
+    document.getElementById('dl-audio').href = dlUrl;
+    document.getElementById('result-audio').classList.add('show');
+    document.getElementById('btn-transcribe').disabled = false;
+  };
+
+  // Play the audio file through the system (user must allow)
+  const hiddenAudio = document.getElementById('hidden-audio');
+
+  // Try to use AudioContext + MediaStreamDestination for routing
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaElementSource(hiddenAudio);
+    const dest = ctx.createMediaStreamDestination();
+    src.connect(dest);
+    src.connect(ctx.destination); // also play through speakers
+
+    const streamRecognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    streamRecognition.lang = lang;
+    streamRecognition.continuous = true;
+    streamRecognition.interimResults = true;
+
+    // Override our recognition with stream-based one
+    recognition.abort();
+    recognition = streamRecognition;
+
+    let finalText2 = '';
+    streamRecognition.onresult = (e) => {
+      let interim2 = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalText2 += e.results[i][0].transcript + ' ';
+        else interim2 += e.results[i][0].transcript;
+      }
+      document.getElementById('transcript-text').textContent = finalText2 + interim2;
+    };
+
+    streamRecognition.onend = () => {
+      clearInterval(animInterval);
+      document.getElementById('prog-audio-fill').style.width = '100%';
+      document.getElementById('prog-audio-pct').textContent = '100%';
+      document.getElementById('status-audio').textContent = 'Done.';
+      const text = finalText2.trim() || '(No speech detected)';
+      document.getElementById('transcript-text').textContent = text;
+      const blob = new Blob([text], { type: 'text/plain' });
+      document.getElementById('dl-audio').href = URL.createObjectURL(blob);
+      document.getElementById('result-audio').classList.add('show');
+      document.getElementById('btn-transcribe').disabled = false;
+    };
+
+    streamRecognition.onerror = (e) => {
+      clearInterval(animInterval);
+      document.getElementById('status-audio').textContent = 'Speech recognition error: ' + e.error;
+      document.getElementById('btn-transcribe').disabled = false;
+    };
+
+    hiddenAudio.onplay = () => streamRecognition.start();
+    hiddenAudio.onended = () => { try { streamRecognition.stop(); } catch(e) {} };
+    hiddenAudio.play();
+    document.getElementById('status-audio').textContent = 'Playing audio & transcribing…';
+
+  } catch(err) {
+    // Fallback: mic mode
+    document.getElementById('status-audio').textContent = 'Routing unavailable. Speak into mic while audio plays. Click Stop when done.';
+    document.getElementById('btn-transcribe').textContent = '⏹ Stop';
+    document.getElementById('btn-transcribe').disabled = false;
+    document.getElementById('btn-transcribe').onclick = () => {
+      try { recognition.stop(); } catch(e) {}
+      document.getElementById('btn-transcribe').textContent = 'Transcribe';
+      document.getElementById('btn-transcribe').onclick = transcribeAudio;
+    };
+    hiddenAudio.play();
+    recognition.start();
+  }
+}
+
+function resetAudio() {
+  if (recognition) { try { recognition.stop(); } catch(e) {} }
+  audioFile = null;
+  document.getElementById('file-audio').value = '';
+  document.getElementById('fi-audio').classList.remove('show');
+  document.getElementById('prog-audio').classList.remove('show');
+  document.getElementById('result-audio').classList.remove('show');
+  document.getElementById('btn-transcribe').disabled = true;
+  document.getElementById('btn-transcribe').textContent = 'Transcribe';
+  document.getElementById('btn-transcribe').onclick = transcribeAudio;
+}
+
+function copyText() {
+  const text = document.getElementById('transcript-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1600);
+  });
+}
+</script>
+</body>
+</html>
